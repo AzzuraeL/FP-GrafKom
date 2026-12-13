@@ -1,0 +1,21 @@
+{
+  "name": "batik-virtual-tryon-room",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive 3D Batik Boutique & Virtual Try-On Room using Three.js, MediaPipe Pose AR, and DM-VTON bridge",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:frontend": "vite",
+    "backend": "backend\\.venv\\Scripts\\python.exe backend/server.py",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

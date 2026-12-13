@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pendopo Batik Atelier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="three-canvas"></canvas>
+
+      <div class="steampunk-vignette" aria-hidden="true"></div>
+      <div id="fpp-crosshair" class="fpp-crosshair" aria-hidden="true"></div>
+      <div id="hover-tooltip" class="hover-tooltip"></div>
+
+      <!-- Minimal Corner 3-Bar Menu Button -->
+      <button
+        id="menu-trigger-btn"
+        class="corner-menu-btn"
+        aria-label="Open Atelier Menu"
+        title="Menu (Tab / M)"
+      >
+        <span class="burger-lines" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+        <span class="corner-menu-hint">MENU</span>
+      </button>
+
+      <!-- SAO-Style Floating Mirror Status Window -->
+      <aside id="sao-mirror-hud" class="sao-hud hidden" aria-label="Smart Mirror Status Window">
+        <div class="sao-orbs" role="tablist" aria-label="Mirror Modes">
+          <button id="sao-orb-video" class="sao-orb active" data-sao-tab="video" title="Video">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="5" width="14" height="14" rx="1.5" />
+              <polygon points="17 10 22 7 22 17 17 14" />
+            </svg>
+            <span class="sao-orb-label">VIDEO</span>
+          </button>
+          <button id="sao-orb-photo" class="sao-orb" data-sao-tab="photo" title="Photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="1.5" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="M21 16l-5-5-6 6-3-3-4 4" />
+            </svg>
+            <span class="sao-orb-label">PHOTO</span>
+          </button>
+          <button id="sao-orb-live" class="sao-orb" data-sao-tab="live" title="Live AR">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" />
+              <line x1="12" y1="2" x2="12" y2="4" />
+              <line x1="12" y1="20" x2="12" y2="22" />
+            </svg>
+            <span class="sao-orb-label">LIVE</span>
+          </button>
+          <div class="sao-orb-sep"></div>
+          <button id="sao-open-settings-btn" class="sao-orb sao-orb-gear" title="AI &amp; Link Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="sao-window">
+          <div class="sao-header">
+            <div class="sao-header-left">
+              <span class="sao-dot"></span>
+              <div>
+                <div class="sao-title">SMART MIRROR</div>
+                <div id="sao-mode-sub" class="sao-sub">VIDEO</div>
+              </div>
+            </div>
+            <button id="sao-close-btn" class="sao-close" aria-label="Close">&times;</button>
+          </div>
+
+          <div class="sao-telemetry">
+            <div class="sao-stat-row">
+              <span>GARMENT</span>
+              <strong id="sao-garment-name">Parang Rusak Barong</strong>
+            </div>
+            <div class="sao-stat-row">
+              <span>ENGINE</span>
+              <span id="sao-engine-label" class="sao-mono-gold">Wan2.1-VACE 3D DiT</span>
+            </div>
+            <div id="sao-status-line" class="sao-status-bar">Idle</div>
+          </div>
+
+          <!-- VIDEO TAB -->
+          <div id="sao-panel-video" class="sao-body">
+            <label class="er-btn er-btn-gold full-width text-center cursor-pointer">
+              Upload Video
+              <input id="person-video-input" type="file" accept="video/*" hidden />
+            </label>
+
+            <div id="video-progress-wrap" class="er-progress-wrap hidden mt-xs">
+              <div class="er-progress-track">
+                <div id="video-progress-fill" class="er-progress-fill" style="width: 0%"></div>
+              </div>
+              <div class="row-between mt-xs">
+                <span id="video-progress-label" class="er-mono-dim">Preparing...</span>
+                <span id="video-progress-pct" class="er-mono-gold">0%</span>
+              </div>
+            </div>
+
+            <button id="run-video-tryon-btn" class="er-btn er-btn-primary full-width mt-xs">
+              Generate Video
+            </button>
+
+            <div class="btn-row mt-xs">
+              <button id="video-playpause-btn" class="er-btn flex-1" disabled>Pause</button>
+              <button id="video-compare-btn" class="er-btn flex-1" disabled>Original</button>
+              <button id="download-video-btn" class="er-btn" disabled>MP4</button>
+            </div>
+          </div>
+
+          <!-- PHOTO TAB -->
+          <div id="sao-panel-photo" class="sao-body hidden">
+            <div class="btn-row">
+              <label class="er-btn er-btn-gold flex-1 text-center cursor-pointer">
+                Upload Photo
+                <input id="person-photo-input" type="file" accept="image/*" hidden />
+              </label>
+              <button id="use-sample-person-btn" class="er-btn">Sample</button>
+            </div>
+
+            <button id="run-photo-tryon-btn" class="er-btn er-btn-primary full-width mt-xs">
+              Generate Photo
+            </button>
+
+            <div class="btn-row mt-xs">
+              <label class="er-btn flex-1 text-center cursor-pointer">
+                + Garment
+                <input id="custom-fashion-input-2" type="file" accept="image/*" hidden />
+              </label>
+              <button id="sao-photo-snap-btn" class="er-btn">Snapshot</button>
+            </div>
+          </div>
+
+          <!-- LIVE TAB -->
+          <div id="sao-panel-live" class="sao-body hidden">
+            <div class="btn-row">
+              <button id="start-webcam-btn" class="er-btn er-btn-primary flex-1">Start Live</button>
+              <button id="stop-webcam-btn" class="er-btn">Stop</button>
+            </div>
+
+            <button id="webcam-idmvton-btn" class="er-btn er-btn-gold full-width mt-xs">
+              Capture AI Fit
+            </button>
+
+            <button id="sao-live-snap-btn" class="er-btn full-width mt-xs">
+              Snapshot
+            </button>
+          </div>
+
+          <div class="sao-footer">
+            <button id="sao-settings-link" class="sao-text-btn">AI &amp; Link Settings</button>
+            <button id="sao-reset-mirror-btn" class="sao-text-btn">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Optional Bottom Strip (Hidden by default) -->
+      <div id="quick-equip-bar" class="quick-equip-bar hidden">
+        <div class="quick-info">
+          <strong id="quick-motif-name">Parang Rusak Barong</strong>
+          <span id="quick-meta">Kemeja / Size M / Rp 685.000</span>
+        </div>
+        <div class="quick-actions">
+          <button id="quick-try-mirror-btn" class="er-btn er-btn-gold">Mirror</button>
+          <button id="quick-add-bag-btn" class="er-btn">+ Satchel</button>
+        </div>
+      </div>
+
+      <!-- Elden Ring Style Settings Menu -->
+      <div id="game-menu-overlay" class="er-overlay hidden" role="dialog" aria-modal="true" aria-label="Atelier Settings">
+        <div class="er-backdrop" id="er-backdrop"></div>
+
+        <div class="er-shell">
+          <aside class="er-rail">
+            <div class="er-brand">
+              <div class="er-crest" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <polygon points="12 2 15.2 8.8 22 12 15.2 15.2 12 22 8.8 15.2 2 12 8.8 8.8 12 2" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </div>
+              <h1 class="er-title">PENDOPO BATIK</h1>
+            </div>
+
+            <div class="er-rule"></div>
+
+            <nav class="er-nav" aria-label="Settings Sections">
+              <button class="er-nav-item active" data-section="mirror">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">Mirror &amp; AI</span>
+              </button>
+              <button class="er-nav-item" data-section="folio">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">Batik Folio</span>
+              </button>
+              <button class="er-nav-item" data-section="avatar">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">Automaton Fit</span>
+              </button>
+              <button class="er-nav-item" data-section="travel">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">Fast Travel</span>
+              </button>
+              <button class="er-nav-item" data-section="satchel">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">Satchel <span id="cart-count-badge" class="er-count">0</span></span>
+              </button>
+              <button class="er-nav-item" data-section="system">
+                <span class="er-diamond" aria-hidden="true"></span>
+                <span class="er-nav-label">System</span>
+              </button>
+            </nav>
+
+            <div class="er-rule"></div>
+
+            <div class="er-equipped-card">
+              <span class="er-label-muted">EQUIPPED</span>
+              <strong id="rail-motif-name">Parang Rusak Barong</strong>
+              <span id="rail-motif-meta" class="er-mono-dim">Kemeja / M / Rp 685.000</span>
+            </div>
+
+            <button id="resume-atelier-btn" class="er-btn er-btn-gold full-width mt-sm">
+              Resume
+            </button>
+          </aside>
+
+          <main class="er-pane">
+            <!-- MIRROR & AI SETTINGS -->
+            <section id="sec-mirror" class="er-section active">
+              <header class="er-sec-head">
+                <h2>MIRROR &amp; AI MODELS</h2>
+                <span id="backend-badge" class="er-status-pill">Calibrating...</span>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-mirror-layout">
+                <div class="er-mirror-stage">
+                  <div class="mirror-preview-wrap">
+                    <canvas id="hud-mirror-canvas" width="320" height="480"></canvas>
+                    <div id="mirror-status-bar" class="mirror-status-bar">Idle</div>
+                  </div>
+                  <div class="btn-row mt-sm">
+                    <button id="view-3d-mirror-btn" class="er-btn er-btn-gold flex-1">Mirror HUD</button>
+                    <button id="snapshot-btn" class="er-btn">Snapshot</button>
+                  </div>
+                </div>
+
+                <div class="er-mirror-controls">
+                  <div id="colab-tunnel-box" class="er-card">
+                    <label for="colab-url-input" class="er-label-muted">COLAB TUNNEL URL</label>
+                    <div class="btn-row mt-xs">
+                      <input
+                        id="colab-url-input"
+                        type="url"
+                        class="er-input flex-1"
+                        placeholder="https://xxxx.trycloudflare.com"
+                      />
+                      <button id="colab-connect-btn" class="er-btn er-btn-gold">Link</button>
+                    </div>
+                  </div>
+
+                  <div class="er-card er-settings-list">
+                    <span class="er-label-muted">VIDEO TRY-ON</span>
+                    <div class="er-setting-row">
+                      <span class="er-setting-label">Model</span>
+                      <select id="video-engine-select" class="er-select">
+                        <option value="wan-vace" selected>Wan2.1-VACE 3D DiT + CatVTON</option>
+                        <option value="flow-anchor">Single-Anchor CatVTON + Flow</option>
+                      </select>
+                    </div>
+                    <div class="er-setting-row">
+                      <span class="er-setting-label">Quality</span>
+                      <select id="video-quality-select" class="er-select">
+                        <option value="balanced" selected>Balanced (480x720, 16 FPS)</option>
+                        <option value="ultra">Ultra (480x720, 32 Steps)</option>
+                        <option value="fast">Fast (384x576, 12 FPS)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="er-card er-settings-list">
+                    <span class="er-label-muted">LIVE &amp; PHOTO</span>
+                    <div class="er-setting-row">
+                      <span class="er-setting-label">Live Mode</span>
+                      <select id="webcam-live-mode" class="er-select">
+                        <option value="mediapipe">Cylindrical UV Mask</option>
+                        <option value="fluxrt-colab">Colab LiveMirror</option>
+                        <option value="dmvton-live">Local DM-VTON</option>
+                        <option value="mesh3d">3D Shirt Mesh</option>
+                      </select>
+                    </div>
+                    <div class="er-setting-row">
+                      <span class="er-setting-label">Photo Model</span>
+                      <select id="vton-engine-select" class="er-select">
+                        <option value="gradio" selected>Cloud IDM-VTON</option>
+                        <option value="colab">Colab CatVTON HD</option>
+                        <option value="dmvton">Local DM-VTON</option>
+                        <option value="auto">Auto</option>
+                        <option value="browser">Browser Pose Fit</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- BATIK FOLIO -->
+            <section id="sec-folio" class="er-section">
+              <header class="er-sec-head">
+                <h2>BATIK FOLIO</h2>
+                <div class="btn-row">
+                  <label class="er-btn cursor-pointer">
+                    + Swatch
+                    <input id="custom-batik-input" type="file" accept="image/*" hidden />
+                  </label>
+                  <label class="er-btn er-btn-gold cursor-pointer">
+                    + Garment
+                    <input id="custom-fashion-input" type="file" accept="image/*" hidden />
+                  </label>
+                </div>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-folio-layout">
+                <div class="er-card">
+                  <div id="motif-grid" class="motif-grid"></div>
+                </div>
+
+                <div class="er-folio-right">
+                  <div id="motif-info" class="er-card motif-info-card"></div>
+
+                  <div class="er-card mt-sm">
+                    <span class="er-label-muted">CUT</span>
+                    <div id="cut-pills" class="pill-group mt-xs"></div>
+
+                    <div class="row-between mt-sm">
+                      <span class="er-label-muted">SIZE</span>
+                      <div id="size-pills" class="pill-group compact"></div>
+                    </div>
+                  </div>
+
+                  <div class="er-card er-price-bar mt-sm">
+                    <div>
+                      <span class="er-label-muted">PRICE</span>
+                      <div id="selected-price" class="er-price-val">Rp 685.000</div>
+                    </div>
+                    <button id="add-to-cart-btn" class="er-btn er-btn-primary">Add to Satchel</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- AUTOMATON FIT -->
+            <section id="sec-avatar" class="er-section">
+              <header class="er-sec-head">
+                <h2>AUTOMATON FIT</h2>
+                <label class="er-toggle-chip">
+                  <input id="avatar-rotate-toggle" type="checkbox" checked />
+                  <span>Turntable</span>
+                </label>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-card er-settings-list">
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Height</span>
+                  <input id="slider-height" class="er-range" type="range" min="0.88" max="1.14" step="0.01" value="1.0" />
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Build</span>
+                  <input id="slider-build" class="er-range" type="range" min="0.86" max="1.22" step="0.01" value="1.0" />
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Skin Tone</span>
+                  <div id="skin-swatches" class="skin-swatches"></div>
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Posture</span>
+                  <select id="pose-select" class="er-select">
+                    <option value="idle">Standing Idle</option>
+                    <option value="runway">Runway Stance</option>
+                    <option value="akimbo">Hands on Hip</option>
+                    <option value="walk">Clockwork Stride</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- FAST TRAVEL -->
+            <section id="sec-travel" class="er-section">
+              <header class="er-sec-head">
+                <h2>FAST TRAVEL</h2>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-travel-grid">
+                <button class="er-travel-card station-btn active" data-station="overview">
+                  <span class="er-travel-roman">I</span>
+                  <strong>Boutique Entrance</strong>
+                </button>
+                <button class="er-travel-card station-btn" data-station="avatar">
+                  <span class="er-travel-roman">II</span>
+                  <strong>Atelier Stage</strong>
+                </button>
+                <button class="er-travel-card station-btn" data-station="racks">
+                  <span class="er-travel-roman">III</span>
+                  <strong>Garment Racks</strong>
+                </button>
+                <button class="er-travel-card station-btn" data-station="mirror">
+                  <span class="er-travel-roman">IV</span>
+                  <strong>Brass Smart Mirror</strong>
+                </button>
+                <button class="er-travel-card station-btn" data-station="gallery">
+                  <span class="er-travel-roman">V</span>
+                  <strong>Archive Wall</strong>
+                </button>
+              </div>
+            </section>
+
+            <!-- SATCHEL -->
+            <section id="sec-satchel" class="er-section">
+              <header class="er-sec-head">
+                <h2>SATCHEL</h2>
+                <span class="er-mono-gold">Items: <strong id="cart-count">0</strong></span>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-satchel-wrap">
+                <div id="cart-items" class="cart-items"></div>
+                <div class="er-card er-price-bar mt-sm">
+                  <div>
+                    <span class="er-label-muted">TOTAL</span>
+                    <div id="cart-total" class="er-price-val">Rp 0</div>
+                  </div>
+                  <button id="checkout-btn" class="er-btn er-btn-primary">Confirm Order</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- SYSTEM -->
+            <section id="sec-system" class="er-section">
+              <header class="er-sec-head">
+                <h2>SYSTEM</h2>
+              </header>
+              <div class="er-rule"></div>
+
+              <div class="er-card er-settings-list">
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Camera Mode</span>
+                  <button id="nav-mode-btn" class="er-btn er-btn-gold">First-Person (FPP)</button>
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Mouse Lock</span>
+                  <button id="fpp-lock-btn" class="er-btn">Pointer Lock (F)</button>
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Exposure</span>
+                  <input id="exposure-slider" class="er-range" type="range" min="0.7" max="1.45" step="0.02" value="1.08" />
+                </div>
+                <div class="er-setting-row">
+                  <span class="er-setting-label">Bottom Equip Bar</span>
+                  <label class="er-toggle-chip">
+                    <input id="show-quick-hud-toggle" type="checkbox" />
+                    <span>Show</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="er-card mt-sm">
+                <span class="er-label-muted">SHORTCUTS</span>
+                <div class="er-binds-grid mt-xs">
+                  <div><kbd>TAB</kbd> / <kbd>M</kbd> <span>Settings</span></div>
+                  <div><kbd>ESC</kbd> <span>Close / Unlock</span></div>
+                  <div><kbd>W A S D</kbd> <span>Move</span></div>
+                  <div><kbd>F</kbd> <span>Pointer Lock</span></div>
+                  <div><kbd>E</kbd> <span>Interact</span></div>
+                  <div><kbd>V</kbd> <span>Mirror HUD</span></div>
+                  <div><kbd>H</kbd> <span>Folio</span></div>
+                  <div><kbd>B</kbd> <span>Satchel</span></div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+
+        <footer class="er-footer-bar">
+          <span><kbd>TAB</kbd> Settings</span>
+          <span><kbd>ESC</kbd> Resume</span>
+          <span><kbd>V</kbd> Mirror HUD</span>
+          <span><kbd>F</kbd> Lock</span>
+          <span><kbd>E</kbd> Interact</span>
+        </footer>
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
