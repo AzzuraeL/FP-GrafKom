@@ -1117,13 +1117,6 @@ export class WebcamARTryOn {
         ctx.save();
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(this.colabFrameBitmap, 0, 0, w, h);
-        this.drawMirrorBanner(
-          ctx,
-          w,
-          `FLUXRT COLAB LIVE: ${motif.name}`,
-          `Colab Pro Stream • ${this.colabFps.toFixed(1)} FPS`,
-          true
-        );
         ctx.restore();
         return;
       }
@@ -1168,17 +1161,6 @@ export class WebcamARTryOn {
           fgCtx.restore();
           ctx.drawImage(this.fgLayerCanvas, 0, 0, w, h);
         }
-        this.drawMirrorBanner(
-          ctx,
-          w,
-          `DM-VTON LIVE: ${motif.name}`,
-          this.liveEngineLabel === 'dmvton-weights-missing'
-            ? `Weights missing • ${this.liveFps.toFixed(1)} FPS`
-            : this.liveEngineLabel === 'backend-offline'
-            ? 'Start backend/server.py for DM-VTON Live'
-            : `RTX 2050 Neural Stream + HD Face • ${this.liveFps.toFixed(1)} FPS`,
-          this.liveEngineLabel === 'dm-vton-live'
-        );
         ctx.restore();
         return;
       }
@@ -1269,14 +1251,6 @@ export class WebcamARTryOn {
           fgCtx.restore();
           ctx.drawImage(this.fgLayerCanvas, 0, 0, w, h);
         }
-
-        this.drawMirrorBanner(
-          ctx,
-          w,
-          `KEMEJA 3D FIT: ${motif.name}`,
-          'Collared 3D Shirt + PBR Weave + Neck/Hand Occlusion',
-          true
-        );
       } else if (
         (this.imageSegmenter && this.clothesCoverage > 0.015) ||
         (motif.isFashionPhoto && shouldersVisible)
@@ -1294,23 +1268,9 @@ export class WebcamARTryOn {
             elapsed,
           });
           ctx.drawImage(this.clothUV.canvas, 0, 0, w, h);
-          this.drawMirrorBanner(
-            ctx,
-            w,
-            `3D UV CLOTH FIT: ${motif.name}`,
-            'Cylindrical UV + Sleeve Wrap + Fold Shading',
-            true
-          );
         }
       } else {
         ctx.drawImage(this.rawMirrorCanvas, 0, 0, w, h);
-        this.drawMirrorBanner(
-          ctx,
-          w,
-          `READY: ${motif.name}`,
-          'Step back ~1m so shoulders & torso appear in the mirror',
-          false
-        );
       }
     } else {
       // Demo mirror with real 3D shirt_baked.glb when no physical webcam is attached
@@ -1336,32 +1296,8 @@ export class WebcamARTryOn {
       } else {
         this.drawAnchoredGarment(ctx, w, h, demoPose, motif, cutId);
       }
-      this.drawMirrorBanner(
-        ctx,
-        w,
-        `DEMO 3D FIT: ${motif.name}`,
-        'No webcam detected — live 3D shirt model preview',
-        false
-      );
     }
 
-    ctx.restore();
-  }
-
-  drawMirrorBanner(ctx, w, title, subtitle, isOk) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 11, 9, 0.72)';
-    ctx.fillRect(14, 14, w - 28, 44);
-    ctx.strokeStyle = 'rgba(212, 166, 74, 0.75)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(14, 14, w - 28, 44);
-
-    ctx.fillStyle = '#f4d58d';
-    ctx.font = 'bold 14px Inter, sans-serif';
-    ctx.fillText(title, 26, 35);
-    ctx.fillStyle = isOk ? '#9fe2b4' : '#ffd18c';
-    ctx.font = '11px Inter, sans-serif';
-    ctx.fillText(subtitle, 26, 50);
     ctx.restore();
   }
 
