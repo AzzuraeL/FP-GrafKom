@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
-import { renderFlatGarmentCanvas } from '../batik/BatikTextures.js';
+import { getBatikCanvas, renderFlatGarmentCanvas } from '../batik/BatikTextures.js';
 import {
   buildCollaredBatikShirtGroup,
   loadBaseShirtAssets,
@@ -8,7 +8,7 @@ import {
 
 /**
  * 2D Photo Virtual Try-On Bridge:
- * 1) Calls /api/tryon (DM-VTON RTX 2050 local backend / Gradio IDM-VTON / OpenCV TPS)
+ * 1) Calls /api/tryon (DM-VTON RTX 2050 local backend / Gradio IDM-VTON / Magic Hour / OpenCV TPS)
  * 2) Falls back gracefully to Browser MediaPipe Pose + Shaded Garment Fit when offline.
  */
 export class PhotoTryOnBridge {
@@ -100,13 +100,16 @@ export class PhotoTryOnBridge {
 
   async checkBackendHealth() {
     try {
-      const res = await fetch('/api/health', { signal: AbortSignal.timeout(1500) });
+      // The first health request can initialize CUDA/PyTorch; 1.5s caused a
+      // false offline state while the backend was still starting.
+      const res = await fetch('/api/health', { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('Backend unhealthy');
       const data = await res.json();
       this.backendInfo = {
         available: true,
         engine: data.active_engine || 'dm-vton',
         dmvtonReady: !!data.dmvton_ready,
+        magichourReady: !!data.magichour_ready,
         colabUrl: data.colab_url || '',
         colabReady: !!data.colab_ready,
         gpu: data.gpu || 'Unknown',
@@ -116,6 +119,7 @@ export class PhotoTryOnBridge {
         available: false,
         engine: 'browser-pose-warp',
         dmvtonReady: false,
+        magichourReady: false,
         colabUrl: this.colabUrl,
         colabReady: !!this.colabUrl,
       };
@@ -227,6 +231,7 @@ export class PhotoTryOnBridge {
    */
   async runTryOn(personSource, motif, cutId = 'kemeja', preferredEngine = 'gradio') {
     const garmentCanvas = await this.renderStudioGarmentCanvas(motif, cutId, 384, 512);
+    let backendError = '';
 
     // Normalize personSource to canvas
     const personCanvas = document.createElement('canvas');
@@ -287,6 +292,10 @@ export class PhotoTryOnBridge {
         form.append('engine', preferredEngine);
 
         const res = await fetch('/api/tryon', { method: 'POST', body: form });
+        if (!res.ok) {
+          const errorText = await res.text().catch(() => '');
+          throw new Error(errorText || `Backend request failed (HTTP ${res.status})`);
+        }
         if (res.ok) {
           const engineHeader = res.headers.get('X-VTON-Engine') || this.backendInfo.engine;
           const errorHeader = res.headers.get('X-VTON-Error') || '';
@@ -298,7 +307,12 @@ export class PhotoTryOnBridge {
           outCanvas.getContext('2d').drawImage(resultImg, 0, 0, 512, 768);
           let warning = '';
           let msg = `Rendered via ${engineHeader.toUpperCase()} backend`;
-          if (preferredEngine === 'gradio' && engineHeader !== 'idm-vton-cloud') {
+          if (preferredEngine === 'magichour' && engineHeader !== 'magichour-clothes-changer') {
+            warning = errorHeader
+              ? `Magic Hour error (${errorHeader}), used ${engineHeader}`
+              : `Magic Hour unavailable, used ${engineHeader}`;
+            msg = warning;
+          } else if (preferredEngine === 'gradio' && engineHeader !== 'idm-vton-cloud') {
             warning = errorHeader
               ? `Cloud IDM-VTON error (${errorHeader}), used ${engineHeader}`
               : `Cloud IDM-VTON unavailable, used ${engineHeader}`;
@@ -317,18 +331,23 @@ export class PhotoTryOnBridge {
           };
         }
       } catch (err) {
+        backendError = err?.message || String(err);
         console.warn('Backend /api/tryon failed, falling back to browser pose warp:', err);
       }
     }
 
     const backendMissingReason =
-      preferredEngine === 'gradio'
-        ? 'Local Python backend (port 8000) is offline.'
-        : preferredEngine === 'colab'
-          ? 'Colab Tunnel URL is unreachable or missing.'
-          : preferredEngine === 'dmvton'
+      backendError
+        ? `AI backend request failed: ${backendError}`
+        : preferredEngine === 'magichour'
+          ? 'Local Python backend (port 8000) is offline or MAGIC_HOUR_API_KEY missing.'
+          : preferredEngine === 'gradio'
             ? 'Local Python backend (port 8000) is offline.'
-            : '';
+            : preferredEngine === 'colab'
+              ? 'Colab Tunnel URL is unreachable or missing.'
+              : preferredEngine === 'dmvton'
+                ? 'Local Python backend (port 8000) is offline.'
+                : '';
 
     // 2. Browser MediaPipe Pose + Shading Composite Fallback
     const outCanvas = document.createElement('canvas');
@@ -416,9 +435,11 @@ export class PhotoTryOnBridge {
   }
 
   /**
-   * Runs Temporally Consistent Video Virtual Try-On via Colab Pro:
-   *  - 'wan-vace' (Default): Wan2.1-VACE 3D Video DiT + HD CatVTON Anchor Frame 0 (zero flicker)
+   * Temporally Consistent Video Virtual Try-On via Colab Pro or Magic Hour:
+   *  - 'raft-uv' (Default): RAFT-UV Cloth-Locked Batik via Colab Pro
+   *  - 'wan-vace': Wan2.1-VACE 3D Video DiT + HD CatVTON Anchor Frame 0 (zero flicker)
    *  - 'flow-anchor': Single-Anchor CatVTON + Dense Sequential Optical Flow + Wrinkle Shading (fast)
+   *  - 'magichour': Magic Hour Official API (Clothes Changer + Wan-Animate, routes via /api)
    * Uses async job queue (/tryon/video/start -> poll /status -> fetch /result)
    * so Cloudflare Tunnel's 100s HTTP timeout is never triggered.
    */
@@ -430,23 +451,31 @@ export class PhotoTryOnBridge {
     onProgress = null
   ) {
     const quality = typeof options === 'string' ? options : options.quality || 'balanced';
-    const engine = typeof options === 'string' ? 'wan-vace' : options.engine || 'wan-vace';
+    const engine = typeof options === 'string' ? 'raft-uv' : options.engine || 'raft-uv';
 
     const emitProgress = (progress, message) => {
       onProgress?.({ progress: Math.max(0, Math.min(1, progress)), message });
     };
 
-    emitProgress(0.02, 'Rendering front & back Batik garment plates...');
+    emitProgress(0.02, 'Preparing Batik textile & garment plates...');
+    const batikTileCanvas = getBatikCanvas(motif);
     const garmentCanvas = await this.renderStudioGarmentCanvas(motif, cutId, 512, 768, 'front');
     const garmentBackCanvas = await this.renderStudioGarmentCanvas(motif, cutId, 512, 768, 'back');
-    const garmentBlob = await new Promise((r) => garmentCanvas.toBlob(r, 'image/png'));
-    const garmentBackBlob = await new Promise((r) => garmentBackCanvas.toBlob(r, 'image/png'));
+    const [batikTileBlob, garmentBlob, garmentBackBlob] = await Promise.all([
+      new Promise((r) => batikTileCanvas.toBlob(r, 'image/png')),
+      new Promise((r) => garmentCanvas.toBlob(r, 'image/png')),
+      new Promise((r) => garmentBackCanvas.toBlob(r, 'image/png')),
+    ]);
 
     const buildForm = () => {
       const form = new FormData();
       form.append('person_video', videoFile, videoFile.name || 'person.mp4');
       form.append('garment_image', garmentBlob, 'garment_front.png');
       form.append('garment_back_image', garmentBackBlob, 'garment_back.png');
+      if (batikTileBlob) {
+        form.append('batik_tile_image', batikTileBlob, 'batik_tile.png');
+      }
+      form.append('is_fashion_photo', motif.isFashionPhoto ? '1' : '0');
       form.append('motif_id', motif.id);
       form.append('motif_name', motif.name || motif.id);
       form.append('cut_id', cutId);
@@ -455,34 +484,48 @@ export class PhotoTryOnBridge {
       return form;
     };
 
-    if (!this.colabUrl) {
-      await this.checkBackendHealth();
-      if (this.backendInfo.colabUrl) {
-        this.colabUrl = this.backendInfo.colabUrl;
+    if (engine !== 'magichour') {
+      if (!this.colabUrl) {
+        await this.checkBackendHealth();
+        if (this.backendInfo.colabUrl) {
+          this.colabUrl = this.backendInfo.colabUrl;
+        }
+      }
+
+      if (!this.colabUrl) {
+        throw new Error(
+          'Colab Pro Tunnel URL not linked. Run colab/BatikVTON_Colab_Pro_Server.ipynb, paste the trycloudflare URL in Optical Mirror, and click Link.'
+        );
       }
     }
 
-    if (!this.colabUrl) {
-      throw new Error(
-        'Colab Pro Tunnel URL not linked. Run colab/BatikVTON_Colab_Pro_Server.ipynb, paste the trycloudflare URL in Optical Mirror, and click Link.'
-      );
-    }
-
-    // 1. Prefer direct async job endpoint (/tryon/video/start), fallback to local backend proxy
-    emitProgress(0.04, 'Uploading recorded video to Colab GPU...');
-    let apiBase = this.colabUrl;
+    // Magic Hour routes via the local backend; Colab engines prefer their direct endpoint.
+    let apiBase = engine === 'magichour' ? '/api' : this.colabUrl;
+    emitProgress(
+      0.04,
+      engine === 'magichour'
+        ? 'Starting Magic Hour AI Video Try-On...'
+        : 'Uploading recorded video to Colab GPU...'
+    );
     let startRes = null;
-    try {
-      startRes = await fetch(`${apiBase}/tryon/video/start`, {
+    if (engine === 'magichour') {
+      startRes = await fetch('/api/tryon/video/start', {
         method: 'POST',
         body: buildForm(),
       });
-    } catch {
-      apiBase = '/api';
-      startRes = await fetch(`${apiBase}/tryon/video/start`, {
-        method: 'POST',
-        body: buildForm(),
-      });
+    } else {
+      try {
+        startRes = await fetch(`${apiBase}/tryon/video/start`, {
+          method: 'POST',
+          body: buildForm(),
+        });
+      } catch {
+        apiBase = '/api';
+        startRes = await fetch(`${apiBase}/tryon/video/start`, {
+          method: 'POST',
+          body: buildForm(),
+        });
+      }
     }
 
     if (startRes.ok) {

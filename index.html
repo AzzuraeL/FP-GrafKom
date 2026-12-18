@@ -279,16 +279,18 @@
                     <div class="er-setting-row">
                       <span class="er-setting-label">Model</span>
                       <select id="video-engine-select" class="er-select">
-                        <option value="wan-vace" selected>Wan2.1-VACE 3D DiT + CatVTON</option>
+                        <option value="raft-uv" selected>RAFT-UV Cloth-Locked Batik</option>
+                        <option value="wan-vace">Wan2.1-VACE 3D DiT + CatVTON</option>
                         <option value="flow-anchor">Single-Anchor CatVTON + Flow</option>
+                        <option value="magichour">Magic Hour AI (Clothes + Wan-Animate)</option>
                       </select>
                     </div>
                     <div class="er-setting-row">
                       <span class="er-setting-label">Quality</span>
                       <select id="video-quality-select" class="er-select">
-                        <option value="balanced" selected>Balanced (480x720, 16 FPS)</option>
-                        <option value="ultra">Ultra (480x720, 32 Steps)</option>
-                        <option value="fast">Fast (384x576, 12 FPS)</option>
+                        <option value="balanced" selected>Balanced (768p, 24 FPS)</option>
+                        <option value="ultra">Ultra (960p, 24 FPS)</option>
+                        <option value="fast">Fast (576p, 20 FPS)</option>
                       </select>
                     </div>
                   </div>
@@ -308,10 +310,11 @@
                       <span class="er-setting-label">Photo Model</span>
                       <select id="vton-engine-select" class="er-select">
                         <option value="gradio" selected>Cloud IDM-VTON</option>
+                        <option value="magichour">Magic Hour AI Clothes Changer</option>
                         <option value="colab">Colab CatVTON HD</option>
                         <option value="dmvton">Local DM-VTON</option>
                         <option value="auto">Auto</option>
-                        <option value="browser">Browser Pose Fit</option>
+                        <option value="browser">Browser Pose AR</option>
                       </select>
                     </div>
                   </div>

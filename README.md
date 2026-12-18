@@ -1,65 +1,81 @@
 # Pendopo Batik Atelier (3D Virtual Try-On Boutique)
 
-Interactive 3D Javanese Batik Boutique built with **Three.js**, **MediaPipe Vision AR**, **DM-VTON / IDM-VTON**, and **Wan2.1-VACE 3D Video DiT + CatVTON** for temporally consistent recorded video virtual try-on.
+Interactive 3D Javanese Batik Boutique built with **Three.js**, **MediaPipe Vision AR**, **Cloud IDM-VTON / Local DM-VTON**, optional **Magic Hour AI**, and **Google Colab GPU** (`RAFT-UV`, `Wan2.1-VACE 3D DiT`, `CatVTON`) for recorded video virtual try-on.
 
 ## Features
-- **Immersive 3D Pendopo Room** (`src/scene/BatikRoom.js`): Full-bleed AAA viewport with FPP walk (`WASD`, `F` pointer lock) and Orbit camera modes, interactive Batik racks, heritage archive wall, and clickable 3D Smart Mirror.
+- **Immersive 3D Pendopo Room** (`src/scene/BatikRoom.js`): Full-bleed viewport with FPP walk (`WASD`, `F` pointer lock) and Orbit camera modes, interactive Batik racks, heritage archive wall, and clickable 3D Smart Mirror.
 - **Skinned 3D Avatar Fitting Stage** (`src/scene/AvatarTryOn.js`): ReadyPlayerMe rigged human model with adjustable height, build, skin tone, 4 poses, turntable rotation, and 4 shader-tailored Batik cuts (`Kemeja`, `Tunik`, `Kain Wrap`, `Full Set`).
-- **Smart Mirror & SAO Floating Status Window** (`src/scene/SmartMirror.js`): Click the 3D Mirror (or press `V`) to open a compact floating status window beside the mirror for **Recorded Video VTON**, **2D Photo Try-On**, and **Live Webcam AR**.
-- **System Settings Menu** (`Tab` / `M` / top-left `≡` button): Configure Colab Pro tunnel URL, Video/Photo/Live AI models, Batik Folio (including custom swatch & garment photo uploads), Fast Travel waypoints, Commission Satchel, and controls.
-- **Zero-Flicker Recorded Video VTON** (`colab/BatikVTON_Colab_Pro_Server.ipynb`): Dual-anchor (front + button-free back) **Wan2.1-VACE-1.3B 3D Video DiT + CatVTON** pipeline with temporally smoothed SegFormer-B2 masking.
+- **Smart Mirror & SAO Floating Status Window** (`src/scene/SmartMirror.js`): Click the 3D Mirror (or press `V`) to open a compact floating status window beside the mirror for **Recorded Video VTON**, **2D Photo Try-On** (primary: `Cloud IDM-VTON`), and **Live Webcam AR**.
+- **System Settings Menu** (`Tab` / `M` / top-left `≡` button): Configure Colab tunnel URL, Video/Photo/Live AI models, Batik Folio (including custom swatch & garment photo uploads), Fast Travel waypoints, Commission Satchel, and controls.
+- **Optional Magic Hour API Alternative**: Selectable in Settings (`Magic Hour AI Clothes Changer` for Photo, `Magic Hour AI (Clothes + Wan-Animate)` for Video) when `MAGIC_HOUR_API_KEY` is configured in `.env`.
 
-## Quick Start (Frontend + Browser AR)
+## Quick Start (Local Development)
 
-Requires **Node.js 18+**.
+Requires **Node.js 18+** and optionally **Python 3.10+**.
 
 ```powershell
-git clone <your-repo-url>
-cd <repo-folder>
+git clone https://github.com/AzzuraeL/FP-GrafKom.git
+cd FP-GrafKom
 npm install
-npm run dev
 ```
 
-Open the Vite URL printed in the terminal (default `http://localhost:5173`).
-All 3D models (`public/models/`) and Batik textures (`public/textures/`) are included in the repository so the 3D boutique and browser AR work immediately.
-
-## Optional: Local Python Backend (DM-VTON + Cloud IDM-VTON Bridge)
-
-Requires **Python 3.10+** (optional NVIDIA CUDA GPU for local DM-VTON).
+*(Optional)* Set up the Python backend (required for `Cloud IDM-VTON`, `Local DM-VTON`, `Magic Hour AI`, and proxying Colab):
 
 ```powershell
-# Windows PowerShell (creates backend/.venv, installs requirements, clones DM-VTON)
+# Windows PowerShell
 .\backend\setup_dmvton.ps1
 ```
 
-Or install manually on macOS/Linux:
+Or on macOS/Linux:
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python server.py
+cd ..
 ```
 
-To enable local neural **DM-VTON**, download the parser-free checkpoints from `KiseKloset/DM-VTON` and save them to:
-- `backend/DM-VTON/checkpoints/dmvton_pf_warp.pt`
-- `backend/DM-VTON/checkpoints/dmvton_pf_gen.pt`
+*(Optional)* Copy `.env.example` to `.env` and add `MAGIC_HOUR_API_KEY=` if you want to use Magic Hour AI as an alternative engine.
 
-`npm run dev` automatically starts `backend/server.py` (port `8000`) alongside Vite when `backend/.venv` is present.
-
-## Recorded Video VTON & LiveMirror (Google Colab Pro GPU)
-
-1. Upload `colab/BatikVTON_Colab_Pro_Server.ipynb` to [Google Colab](https://colab.research.google.com/).
-2. Set **Runtime -> Change runtime type -> A100** (recommended) or **L4** (T4 also supported with auto CPU offload).
-3. *(Optional)* Set `USE_GDRIVE_CACHE = True` in Cell 1 to cache HuggingFace weights on Google Drive (~12 GB free space) so future sessions do not re-download models.
-4. Run Cells 1 through 4 in order and copy the `https://xxxx.trycloudflare.com` URL from Cell 4.
-5. In the web app, open Settings (`Tab` or top-left `≡`), go to **Mirror & AI**, paste the URL into **Colab Tunnel URL**, and click **Link**.
-6. Click the 3D Smart Mirror (or press `V`), upload a 3 to 6s recorded video, and click **Generate Video**.
-
-## Production Build
+Start both Vite and FastAPI together:
 
 ```powershell
-npm run build
-npm run preview
+npm run dev
 ```
+
+Open `http://localhost:5173`. All 3D models (`public/models/`) and Batik textures (`public/textures/`) are included in the repository.
+
+## Recorded Video VTON (Google Colab GPU)
+
+1. Upload `colab/BatikVTON_Colab_Pro_Server.ipynb` to [Google Colab](https://colab.research.google.com/).
+2. Set **Runtime -> Change runtime type -> T4 GPU** (Free), **L4**, or **A100**.
+3. Run Cells 1 through 4 in order and copy the `https://xxxx.trycloudflare.com` URL from Cell 4.
+4. In the web app, open Settings (`Tab` or top-left `≡`), go to **Mirror & AI**, paste the URL into **Colab Tunnel URL**, and click **Link**.
+5. Click the 3D Smart Mirror (or press `V`), upload a recorded video, and click **Generate Video**.
+
+## Full-Stack Deployment Guide
+
+The repository includes a multi-stage `Dockerfile` that builds the Vite frontend (`dist/`) and serves both the static website and FastAPI `/api/*` backend from one container (`backend/server.py` automatically serves `dist/` when built).
+
+### Option A: Single-Service Cloud Deploy (Render, Railway, or Fly.io)
+1. Push your repo to GitHub and create a new **Web Service / Docker Service** connected to your repository.
+2. Select **Docker** as the build method (uses `Dockerfile` automatically; listens on `$PORT` or `8000`).
+3. Set environment variables in your host's dashboard (do not commit `.env`):
+   - `MAGIC_HOUR_API_KEY` *(optional)*: Your Magic Hour API key if using the Magic Hour alternative engine.
+   - `COLAB_VTON_URL` *(optional)*: Default Cloudflare tunnel URL if pre-linked (can also be linked live in the UI).
+4. Deploy and open the public HTTPS URL.
+
+### Option B: Self-Hosted VPS / Docker
+```bash
+docker build -t pendopo-batik .
+docker run -d -p 8000:8000 --env-file .env --name pendopo-batik pendopo-batik
+```
+Then open `http://<server-ip>:8000` (put Nginx or Caddy in front for HTTPS if using Webcam Live AR in browsers).
+
+### Option C: Production Preview Locally
+```powershell
+npm run build
+backend\.venv\Scripts\python.exe backend\server.py
+```
+Then open `http://127.0.0.1:8000`.

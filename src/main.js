@@ -130,18 +130,24 @@ const SAO_SUBTITLES = {
 function syncSaoEngineReadout() {
   if (!saoEngineLabelEl) return;
   if (saoActiveTab === 'video') {
-    const vEng = document.getElementById('video-engine-select')?.value || 'wan-vace';
+    const vEng = document.getElementById('video-engine-select')?.value || 'raft-uv';
     const vQual = document.getElementById('video-quality-select')?.value || 'balanced';
-    const label = vEng === 'wan-vace' ? 'Wan2.1-VACE 3D DiT' : 'Single-Anchor Flow';
-    saoEngineLabelEl.textContent = `${label} (${vQual})`;
+    const labelMap = {
+      'raft-uv': 'RAFT-UV Cloth-Locked',
+      'wan-vace': 'Wan2.1-VACE 3D DiT',
+      'flow-anchor': 'Single-Anchor Flow',
+      magichour: 'Magic Hour AI',
+    };
+    saoEngineLabelEl.textContent = `${labelMap[vEng] || vEng} (${vQual})`;
   } else if (saoActiveTab === 'photo') {
     const pEng = document.getElementById('vton-engine-select')?.value || 'gradio';
     const map = {
       gradio: 'Cloud IDM-VTON',
+      magichour: 'Magic Hour Clothes Changer',
       colab: 'Colab CatVTON HD',
       dmvton: 'Local DM-VTON',
       auto: 'Auto VTON',
-      browser: 'Browser Pose Fit',
+      browser: 'Browser Pose AR',
     };
     saoEngineLabelEl.textContent = map[pEng] || pEng;
   } else {
@@ -291,9 +297,11 @@ async function runPhotoTryOn() {
   const runBtn = document.getElementById('run-photo-tryon-btn');
   if (runBtn) runBtn.disabled = true;
   const waitLabel =
-    preferredEngine === 'gradio'
-      ? 'Calling Cloud IDM-VTON (15-30s)...'
-      : 'Running 2D Try-On...';
+    preferredEngine === 'magichour'
+      ? 'Calling Magic Hour AI Clothes Changer...'
+      : preferredEngine === 'gradio'
+        ? 'Calling Cloud IDM-VTON (15-30s)...'
+        : 'Running 2D Try-On...';
   setMirrorStatusText(waitLabel);
   try {
     const result = await photoBridge.runTryOn(
@@ -303,7 +311,7 @@ async function runPhotoTryOn() {
       preferredEngine
     );
     smartMirror.setMode('photo', result.canvas);
-    setMirrorStatusText(`2D Ready (${result.engineUsed})`);
+    setMirrorStatusText(result.warning ? result.warning : `2D Ready (${result.engineUsed})`);
     showToast(result.warning || `2D Try-On ready (${result.engineUsed})`);
   } finally {
     if (runBtn) runBtn.disabled = false;
@@ -740,11 +748,13 @@ async function linkColabTunnel(rawUrl, notify = true) {
     ]);
     if (directRes.ok) {
       const info = await directRes.json();
-      const engLabel = info.wan_vace_ready
-        ? 'Wan2.1-VACE 3D + CatVTON'
-        : info.video_ready
-          ? 'LiveMirror + Video'
-          : 'Colab FluxRT';
+      const engLabel = info.raft_uv_ready
+        ? 'RAFT-UV Cloth-Locked + VTON'
+        : info.wan_vace_ready
+          ? 'Wan2.1-VACE 3D + CatVTON'
+          : info.video_ready
+            ? 'LiveMirror + Video'
+            : 'Colab FluxRT';
       backendBadge.textContent = `${engLabel} (${info.gpu || 'GPU'})`;
       backendBadge.classList.add('ok');
       if (notify) showToast(`Linked ${engLabel} (${info.gpu || 'GPU'})!`);
@@ -900,14 +910,19 @@ if (runVideoTryOnBtn) {
     roomNav.focusStation('mirror');
     if (webcamAR.isRunning) webcamAR.stop();
 
-    const engine = videoEngineSelect?.value || 'wan-vace';
+    const engine = videoEngineSelect?.value || 'raft-uv';
     const quality = videoQualitySelect?.value || 'balanced';
     runVideoTryOnBtn.disabled = true;
     if (downloadVideoBtn) downloadVideoBtn.disabled = true;
     if (videoCompareBtn) videoCompareBtn.disabled = true;
 
-    const engTitle =
-      engine === 'wan-vace' ? 'Wan2.1-VACE 3D DiT' : 'Single-Anchor Flow';
+    const engTitleMap = {
+      'raft-uv': 'RAFT-UV Cloth-Locked',
+      'wan-vace': 'Wan2.1-VACE 3D DiT',
+      'flow-anchor': 'Single-Anchor Flow',
+      magichour: 'Magic Hour AI',
+    };
+    const engTitle = engTitleMap[engine] || engine;
     updateVideoProgress(0.02, `Starting ${engTitle} (${quality})...`);
     showToast(`Processing video via ${engTitle}...`);
 
@@ -1041,7 +1056,7 @@ document.getElementById('checkout-btn').addEventListener('click', () => {
 });
 
 // --- Backend Health Check ---
-photoBridge.checkBackendHealth().then((info) => {
+function applyBackendHealth(info) {
   if (info.colabUrl && colabUrlInput && !colabUrlInput.value) {
     colabUrlInput.value = info.colabUrl;
     webcamAR.setColabUrl(info.colabUrl);
@@ -1050,14 +1065,26 @@ photoBridge.checkBackendHealth().then((info) => {
   if (info.available) {
     backendBadge.textContent = info.colabReady
       ? 'Colab Pro + Backend Ready'
-      : info.dmvtonReady
-        ? 'Cloud IDM-VTON + GPU Ready'
-        : 'Cloud IDM-VTON Ready';
+      : info.magichourReady
+        ? 'Cloud IDM-VTON + Magic Hour Ready'
+        : info.dmvtonReady
+          ? 'Cloud IDM-VTON + GPU Ready'
+          : 'Cloud IDM-VTON Ready';
     backendBadge.classList.add('ok');
   } else {
     backendBadge.textContent = photoBridge.colabUrl ? 'Colab Tunnel Saved' : 'Browser AR Ready';
   }
-});
+}
+
+function refreshBackendHealth() {
+  return photoBridge.checkBackendHealth().then(applyBackendHealth);
+}
+
+refreshBackendHealth();
+// The dev runner can start Python a moment after Vite/browser startup.
+setInterval(() => {
+  if (!photoBridge.backendInfo.available) refreshBackendHealth();
+}, 5000);
 
 // --- Initial Render & Animation Loop ---
 renderMotifCatalog();
