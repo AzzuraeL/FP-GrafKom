@@ -46,6 +46,55 @@ npm run dev
 
 Open `http://localhost:5173`. All 3D models (`public/models/`) and Batik textures (`public/textures/`) are included in the repository.
 
+## Controls
+
+### Keyboard
+
+| Key | Action |
+|---|---|
+| `W` `A` `S` `D` / Arrow keys | Walk around the boutique (First-Person mode) |
+| `Shift` (hold) | Walk faster |
+| `F` | Toggle pointer lock (mouse-look with center crosshair) |
+| `E` | Interact with the object under the cursor / crosshair |
+| `Tab` / `M` | Open / close the Settings menu |
+| `H` | Open the Batik Folio section |
+| `B` | Open the Satchel (shopping bag) section |
+| `V` | Walk to the Smart Mirror and open / close its status window (HUD) |
+| `Esc` | Close the Settings menu or Smart Mirror HUD; release pointer lock |
+
+### Mouse
+
+| Input | Action |
+|---|---|
+| Drag (left button) | Look around (First-Person) or rotate the view (Orbit mode) |
+| Hover an object | Show its tooltip |
+| Click an object | Interact (same as `E`); in pointer lock, click interacts with the object under the crosshair |
+| Click the top-left `≡ MENU` button | Open the Settings menu |
+
+### In-world interactive objects
+
+| Object | Action |
+|---|---|
+| Gallery frames, rack hangers, mannequins, textile bolts, scarf ladder, heritage cloth, lookbook, folded batik on the counter | Equip that Batik motif (and cut) on the avatar and Smart Mirror |
+| Avatar | Cycle the avatar pose |
+| Stage buttons `CUT` / `SIZE` / `POSE` / `SPIN` | Change garment cut, cycle size (S/M/L/XL), change pose, toggle the 360° turntable |
+| Smart Mirror screen | Open the Smart Mirror HUD |
+| Mirror buttons `LIVE AR` / `SNAP AI` / `PHOTO` / `VIDEO` / `RESET` | Start live webcam AR, snap a webcam frame for AI try-on, open photo try-on, open video try-on, reset the mirror |
+| `OPEN BAG` kiosk on the checkout counter | Open the Satchel |
+
+### Settings menu sections
+
+| Section | What you can do |
+|---|---|
+| Mirror & AI | Link the Colab tunnel URL; choose video, photo, and live try-on models; preview the mirror; take a snapshot |
+| Batik Folio | Pick a motif, cut, and size; upload a custom swatch or garment photo; add to Satchel |
+| Automaton Fit | Adjust avatar height, build, skin tone, and posture; toggle the turntable |
+| Fast Travel | Jump to Boutique Entrance, Atelier Stage, Garment Racks, Brass Smart Mirror, or Archive Wall |
+| Satchel | Review and remove items, see the total, confirm the order |
+| System | Switch camera mode (First-Person / Orbit), toggle pointer lock, adjust exposure, show the bottom equip bar |
+
+Close the menu with **Resume**, `Esc`, or `Tab`.
+
 ## Recorded Video VTON (Google Colab GPU)
 
 1. Upload `colab/BatikVTON_Colab_Pro_Server.ipynb` to [Google Colab](https://colab.research.google.com/).
